@@ -26,11 +26,49 @@
 #include <EngTools\BearingDesignCriteria.h>
 #include <Units\Convert.h>
 #include <MathEx.h>
+#include <algorithm>
 
 
 using namespace WBFL::EngTools;
 
 
+
+bool BearingProjectCriteria::UsesSpecifiedElastomerShearModulus() const
+{
+    return AnalysisMethod == BearingAnalysisMethod::MethodB && SpecifiedElastomerShearModulus.has_value();
+}
+
+Float64 BearingProjectCriteria::GetMinimumSpecifiedElastomerShearModulus()
+{
+    return WBFL::Units::ConvertToSysUnits(0.080, WBFL::Units::Measure::KSI);
+}
+
+Float64 BearingProjectCriteria::GetMaximumSpecifiedElastomerShearModulus()
+{
+    return WBFL::Units::ConvertToSysUnits(0.175, WBFL::Units::Measure::KSI);
+}
+
+bool BearingProjectCriteria::IsSpecifiedElastomerShearModulusValid(Float64 value)
+{
+    return InRange(GetMinimumSpecifiedElastomerShearModulus(), value, GetMaximumSpecifiedElastomerShearModulus());
+}
+
+Float64 BearingProjectCriteria::GetDesignMinimumElastomerShearModulus() const
+{
+    if (!UsesSpecifiedElastomerShearModulus())
+        return MinimumElastomerShearModulus;
+
+    // LRFD 14.7.5.2 references the M 251 tolerance and the minimum acceptance value.
+    return (std::max)(0.85 * *SpecifiedElastomerShearModulus, GetMinimumSpecifiedElastomerShearModulus());
+}
+
+Float64 BearingProjectCriteria::GetDesignMaximumElastomerShearModulus() const
+{
+    if (!UsesSpecifiedElastomerShearModulus())
+        return MaximumElastomerShearModulus;
+
+    return 1.15 * *SpecifiedElastomerShearModulus;
+}
 
 BearingDesignCriteria::BearingDesignCriteria()
 {

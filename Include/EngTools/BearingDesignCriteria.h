@@ -27,6 +27,7 @@
 #include "BearingLoads.h"
 #include <LRFD\BDSManager.h>
 #include <LibraryFw\LibraryEntry.h>
+#include <optional>
 
 
 namespace WBFL
@@ -58,6 +59,16 @@ namespace WBFL
             bool bUseAbsoluteStrainSum = true;
             Float64 MinimumElastomerShearModulus = WBFL::Units::ConvertToSysUnits(0.080, WBFL::Units::Measure::KSI); ///< See LRFD 14.7.5.2
             Float64 MaximumElastomerShearModulus = WBFL::Units::ConvertToSysUnits(0.175, WBFL::Units::Measure::KSI); ///< See LRFD 14.7.5.2
+
+            /// Specified shear modulus at 73 F for Method B. Existing criteria may supply only a range.
+            std::optional<Float64> SpecifiedElastomerShearModulus;
+
+            bool UsesSpecifiedElastomerShearModulus() const;
+            static Float64 GetMinimumSpecifiedElastomerShearModulus();
+            static Float64 GetMaximumSpecifiedElastomerShearModulus();
+            static bool IsSpecifiedElastomerShearModulusValid(Float64 value);
+            Float64 GetDesignMinimumElastomerShearModulus() const;
+            Float64 GetDesignMaximumElastomerShearModulus() const;
 
             bool bRequiredIntermediateElastomerThickness = false;
             Float64 RequiredIntermediateElastomerThickness = WBFL::Units::ConvertToSysUnits(0.5, WBFL::Units::Measure::Inch);

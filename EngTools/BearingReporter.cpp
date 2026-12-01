@@ -171,9 +171,9 @@ void BearingReporter::ReportBearingProperties(const WBFL::Units::IndirectMeasure
 	(*pTable)(0, 9) << _T("S");
 	(*pTable)(1, 9) << s;
 
-	IndexType nCol = 4;
-	if (criteria.AnalysisMethod == WBFL::EngTools::BearingAnalysisMethod::MethodA)
-		nCol = 5;
+	const bool usesSpecifiedG = criteria.UsesSpecifiedElastomerShearModulus();
+	const bool showGmax = usesSpecifiedG || criteria.AnalysisMethod == BearingAnalysisMethod::MethodA;
+	const IndexType nCol = 4 + showGmax + usesSpecifiedG;
 	rptRcTable* pTable2 = rptStyleManager::CreateDefaultTable(nCol, _T("Material Properties"));
 
 	*pPara << pTable2 << rptNewLine;
@@ -186,10 +186,16 @@ void BearingReporter::ReportBearingProperties(const WBFL::Units::IndirectMeasure
 	(*pTable2)(0, 3) << COLHDR(Sub2(_T("G"), _T("min")), rptStressUnitTag, pDispUnits->ModE);
 	(*pTable2)(1, 3) << E.SetValue(Gmin);
 
-	if (criteria.AnalysisMethod == WBFL::EngTools::BearingAnalysisMethod::MethodA)
+	if (showGmax)
 	{
 		(*pTable2)(0, 4) << COLHDR(Sub2(_T("G"), _T("max")), rptStressUnitTag, pDispUnits->ModE);
 		(*pTable2)(1, 4) << E.SetValue(Gmax);
+	}
+
+	if (usesSpecifiedG)
+	{
+		(*pTable2)(0, 5) << COLHDR(Sub2(_T("G"), _T("specified")), rptStressUnitTag, pDispUnits->ModE);
+		(*pTable2)(1, 5) << E.SetValue(*criteria.SpecifiedElastomerShearModulus);
 	}
 
 	rptRcTable* pTable3 = rptStyleManager::CreateDefaultTable(4, _T("Loads"));
@@ -1288,7 +1294,10 @@ void BearingReporter::ReportBearingSpecCheckSummaryB(const WBFL::Units::Indirect
 	}
 
 
-	if (!t_min_shim_absolute_check || !t_min_shim_service_check || !t_min_shim_fatigue_check || !t_max_cover_check
+	const bool usesSpecifiedG = criteria.UsesSpecifiedElastomerShearModulus();
+	const bool specifiedGValid = usesSpecifiedG && criteria.IsSpecifiedElastomerShearModulusValid(*criteria.SpecifiedElastomerShearModulus);
+
+	if ((usesSpecifiedG && !specifiedGValid) || !t_min_shim_absolute_check || !t_min_shim_service_check || !t_min_shim_fatigue_check || !t_max_cover_check
 		|| (spec >= WBFL::LRFD::BDSManager::Edition::TenthEdition2024 ? !t_min_cover_check : false)
 		|| !shear_def_check || !static_axial_X_ss_check || !static_axial_Y_ss_check || !ss_X_combo_sum_check || !ss_Y_combo_sum_check || (check_app_TL_stab_X && !stab_X_dir_check)
 		|| (check_app_TL_stab_Y && !stab_Y_dir_check) || (!use_ext_plates && !rest_system_req_check) || (use_ext_plates && !hydrostatic_check)
@@ -1302,6 +1311,10 @@ void BearingReporter::ReportBearingSpecCheckSummaryB(const WBFL::Units::Indirect
 		|| (use_ext_plates && tArtifact != nullptr && !secondary_hydrostatic_check))
 	{
 		*pPara << color(Red);
+		if (usesSpecifiedG && !specifiedGValid)
+		{
+			*pPara << _T("Specified elastomer shear modulus is outside the range permitted by LRFD 14.7.5.2.") << rptNewLine;
+		}
 		if (!t_min_shim_absolute_check)
 		{
 			*pPara << _T("Steel shim thickness is less than required per Article 4.5, AASHTO M 251") << rptNewLine;
@@ -1396,10 +1409,16 @@ void BearingReporter::ReportBearingSpecCheckSummaryB(const WBFL::Units::Indirect
 	}
 	else
 	{
-		*pPara << color(Green) << _T("Bearing design per Method B was successful.") << rptNewLine;
+		*pPara << color(Green)
+			<< (usesSpecifiedG ? _T("Bearing design per Method B was successful.") : _T("The evaluated Method B checks passed."))
+			<< rptNewLine;
 	}
 
 	*pPara << color(Black);
+	if (!usesSpecifiedG)
+	{
+		*pPara << _T("Specified elastomer shear modulus check not evaluated. The stored shear modulus range was used.") << rptNewLine;
+	}
 
 	*pPara << _T("Approx. Weight:") << rptNewLine;
 
@@ -1589,7 +1608,21 @@ void BearingReporter::ReportBearingSpecificationCheckB(const WBFL::Units::Indire
 	pPara = new rptParagraph;
 	(*pChapter) << pPara;
 
-	*pPara << rptNewLine;
+	*pPara << _T("Specified elastomer shear modulus at 73 F [LRFD 14.7.5.2]") << rptNewLine;
+	if (criteria.UsesSpecifiedElastomerShearModulus())
+	{
+		const Float64 specifiedG = *criteria.SpecifiedElastomerShearModulus;
+		*pPara << stress.SetValue(criteria.GetMinimumSpecifiedElastomerShearModulus()) << _T(" ") << symbol(LTE)
+			<< _T(" ") << stress.SetValue(specifiedG) << _T(" ") << symbol(LTE) << _T(" ")
+			<< stress.SetValue(criteria.GetMaximumSpecifiedElastomerShearModulus()) << _T(" ");
+		*pPara << (criteria.IsSpecifiedElastomerShearModulusValid(specifiedG) ? RPT_PASS : RPT_FAIL);
+	}
+	else
+	{
+		*pPara << _T("Check not evaluated. The stored shear modulus range was used.");
+	}
+
+	*pPara << rptNewLine << rptNewLine;
 
 	rptHeading* pSubHeading = rptStyleManager::CreateSubHeading();
 	(*pChapter) << pSubHeading;

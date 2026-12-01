@@ -10,6 +10,39 @@ namespace EngToolsUnitTests
     {
     public:
 
+        TEST_METHOD(TestSpecifiedElastomerShearModulus)
+        {
+            using WBFL::Units::ConvertToSysUnits;
+            using WBFL::Units::Measure;
+
+            BearingProjectCriteria criteria;
+            criteria.MinimumElastomerShearModulus = ConvertToSysUnits(0.140, Measure::KSI);
+            criteria.MaximumElastomerShearModulus = ConvertToSysUnits(0.190, Measure::KSI);
+
+            Assert::IsFalse(criteria.UsesSpecifiedElastomerShearModulus());
+            Assert::AreEqual(criteria.MinimumElastomerShearModulus, criteria.GetDesignMinimumElastomerShearModulus());
+            Assert::AreEqual(criteria.MaximumElastomerShearModulus, criteria.GetDesignMaximumElastomerShearModulus());
+
+            criteria.SpecifiedElastomerShearModulus = ConvertToSysUnits(0.165, Measure::KSI);
+            Assert::IsTrue(criteria.UsesSpecifiedElastomerShearModulus());
+            Assert::IsTrue(criteria.IsSpecifiedElastomerShearModulusValid(*criteria.SpecifiedElastomerShearModulus));
+            Assert::IsTrue(IsEqual(ConvertToSysUnits(0.14025, Measure::KSI), criteria.GetDesignMinimumElastomerShearModulus()));
+            Assert::IsTrue(IsEqual(ConvertToSysUnits(0.18975, Measure::KSI), criteria.GetDesignMaximumElastomerShearModulus()));
+
+            criteria.SpecifiedElastomerShearModulus = ConvertToSysUnits(0.080, Measure::KSI);
+            Assert::IsTrue(criteria.IsSpecifiedElastomerShearModulusValid(*criteria.SpecifiedElastomerShearModulus));
+            Assert::AreEqual(*criteria.SpecifiedElastomerShearModulus, criteria.GetDesignMinimumElastomerShearModulus());
+            Assert::IsTrue(IsEqual(ConvertToSysUnits(0.092, Measure::KSI), criteria.GetDesignMaximumElastomerShearModulus()));
+            Assert::IsTrue(criteria.IsSpecifiedElastomerShearModulusValid(ConvertToSysUnits(0.175, Measure::KSI)));
+            Assert::IsFalse(criteria.IsSpecifiedElastomerShearModulusValid(ConvertToSysUnits(0.079, Measure::KSI)));
+            Assert::IsFalse(criteria.IsSpecifiedElastomerShearModulusValid(ConvertToSysUnits(0.176, Measure::KSI)));
+
+            criteria.AnalysisMethod = BearingAnalysisMethod::MethodA;
+            Assert::IsFalse(criteria.UsesSpecifiedElastomerShearModulus());
+            Assert::AreEqual(criteria.MinimumElastomerShearModulus, criteria.GetDesignMinimumElastomerShearModulus());
+            Assert::AreEqual(criteria.MaximumElastomerShearModulus, criteria.GetDesignMaximumElastomerShearModulus());
+        }
+
 		TEST_METHOD(TestAllPass)
 		{
 			BearingCalculator brg_calc;
