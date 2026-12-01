@@ -173,7 +173,7 @@ void BearingReporter::ReportBearingProperties(const WBFL::Units::IndirectMeasure
 
 	const bool usesSpecifiedG = criteria.UsesSpecifiedElastomerShearModulus();
 	const bool showGmax = usesSpecifiedG || criteria.AnalysisMethod == BearingAnalysisMethod::MethodA;
-	const IndexType nCol = 4 + showGmax + usesSpecifiedG;
+	IndexType nCol = 4 + showGmax + usesSpecifiedG;
 	rptRcTable* pTable2 = rptStyleManager::CreateDefaultTable(nCol, _T("Material Properties"));
 
 	*pPara << pTable2 << rptNewLine;
