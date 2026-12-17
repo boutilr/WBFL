@@ -1,7 +1,7 @@
 ///////////////////////////////////////////////////////////////////////
 // LRFD - Utility library to support equations, methods, and procedures
 //        from the AASHTO LRFD Bridge Design Specification
-// Copyright © 1999-2026  Washington State Department of Transportation
+// Copyright Â© 1999-2026  Washington State Department of Transportation
 //                        Bridge and Structures Office
 //
 // This library is a part of the Washington Bridge Foundation Libraries
@@ -36,6 +36,18 @@ namespace WBFL
       class LRFDCLASS RatingSolver
       {
       public:
+         enum class Termination { NotStarted, PermanentLoadFailure, Converged, IterationLimit, GoverningBound, SearchLimit };
+         struct Result
+         {
+            Termination Status = Termination::NotStarted;
+            Float64 RatingFactor = 0.0;
+            Float64 Lower = 0.0;
+            Float64 Upper = 0.0;
+            Float64 Tolerance = 0.0;
+            bool HasBracket = false;
+            int Evaluations = 0;
+            int Iterations = 0;
+         };
          RatingSolver() = delete;
          RatingSolver(const RatingSolver&) = delete;
          RatingSolver& operator=(const RatingSolver&) = delete;
@@ -57,6 +69,12 @@ namespace WBFL
          /// Once a passing sample reaches the governing RF, subsequent brackets cannot improve it.
          static Float64 Solve(const std::function<Float64(Float64)>& reserve,
             const std::vector<Float64>& transitions, Float64 governingRF);
+
+         /// @brief Returns the same solution while retaining numerical termination details.
+         /// A governing-bound result is a screening result, not a converged component limit.
+         static Float64 Solve(const std::function<Float64(Float64)>& reserve,
+            const std::vector<Float64>& transitions, Float64 governingRF, Result* result);
       };
    };
 };
+

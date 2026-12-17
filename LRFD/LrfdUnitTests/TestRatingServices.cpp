@@ -56,6 +56,49 @@ namespace LrfdUnitTests
          });
       }
 
+      TEST_METHOD(RatingSolutionDetails)
+      {
+         using Status = RatingSolver::Termination;
+         RatingSolver::Result details;
+         int evaluations = 0;
+         auto crossing = [&](Float64 rf) { ++evaluations; return 0.81 - rf; };
+         auto rf = RatingSolver::Solve(crossing, {}, 1.0, &details);
+         Assert::IsTrue(details.Status == Status::Converged);
+         Assert::AreEqual(rf, details.RatingFactor);
+         Assert::AreEqual(evaluations, details.Evaluations);
+         Assert::IsTrue(details.HasBracket);
+         Assert::IsTrue(details.Lower <= 0.81 && 0.81 < details.Upper);
+         Assert::IsTrue(details.Upper - details.Lower <= details.Tolerance);
+         Assert::IsTrue(0 < details.Iterations);
+         Assert::AreEqual(RatingSolver::Solve(crossing), rf);
+
+         Assert::AreEqual(0.8, RatingSolver::Solve(crossing, {}, 0.8, &details));
+         Assert::IsTrue(details.Status == Status::GoverningBound);
+         Assert::IsFalse(details.HasBracket);
+
+         RatingSolver::Solve([](Float64) { return -1.0; }, {}, 1.0, &details);
+         Assert::IsTrue(details.Status == Status::PermanentLoadFailure);
+         Assert::AreEqual(1, details.Evaluations);
+         Assert::IsFalse(details.HasBracket);
+
+         RatingSolver::Solve([](Float64) { return 1.0; }, {},
+            (std::numeric_limits<Float64>::max)(), &details);
+         Assert::IsTrue(details.Status == Status::SearchLimit);
+         Assert::AreEqual(1e6, details.Lower);
+         Assert::IsFalse(details.HasBracket);
+
+         auto reversal = [](Float64 value) { return value < 0.51 ? 1.0 : -1.0; };
+         rf = RatingSolver::Solve(reversal, { 0.51 }, 1.0, &details);
+         Assert::IsTrue(details.Status == Status::Converged);
+         Assert::IsTrue(0 <= reversal(rf));
+         Assert::IsTrue(reversal(details.Upper) < 0);
+
+         RatingSolver::Solve(crossing, {}, 0.0, &details);
+         Assert::IsTrue(details.Status == Status::GoverningBound);
+         Assert::AreEqual(0, details.Evaluations);
+         Assert::IsFalse(details.HasBracket);
+      }
+
       TEST_METHOD(ReducedDemandMinimumReinforcement)
       {
          Float64 k = MBERating::GetReducedDemandMinimumReinforcementFactor(500.0, 1000.0, 1.0);
@@ -72,3 +115,4 @@ namespace LrfdUnitTests
       }
    };
 }
+

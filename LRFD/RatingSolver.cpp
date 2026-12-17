@@ -1,7 +1,7 @@
 ///////////////////////////////////////////////////////////////////////
 // LRFD - Utility library to support equations, methods, and procedures
 //        from the AASHTO LRFD Bridge Design Specification
-// Copyright © 1999-2026  Washington State Department of Transportation
+// Copyright Â© 1999-2026  Washington State Department of Transportation
 //                        Bridge and Structures Office
 //
 // This library is a part of the Washington Bridge Foundation Libraries
@@ -40,16 +40,36 @@ Float64 RatingSolver::Solve(const std::function<Float64(Float64)>& reserve,
 Float64 RatingSolver::Solve(const std::function<Float64(Float64)>& reserve,
    const std::vector<Float64>& transitions, Float64 governingRF)
 {
+   return Solve(reserve, transitions, governingRF, nullptr);
+}
+
+Float64 RatingSolver::Solve(const std::function<Float64(Float64)>& reserve,
+   const std::vector<Float64>& transitions, Float64 governingRF, Result* result)
+{
+   Result state;
+   auto finish = [&](Float64 rf, Termination status) {
+      state.RatingFactor = rf;
+      state.Status = status;
+      if (status == Termination::GoverningBound)
+      {
+         // Any bracket found above the bound does not describe the returned RF.
+         state.HasBracket = false;
+         state.Lower = state.Upper = state.Tolerance = 0.0;
+      }
+      if (result) *result = state;
+      return rf;
+   };
    if (!(0.0 <= governingRF) || !std::isfinite(governingRF))
       throw std::invalid_argument("Invalid governing load-rating factor");
-   if (governingRF == 0.0) return 0.0;
+   if (governingRF == 0.0) return finish(0.0, Termination::GoverningBound);
 
    auto evaluate = [&](Float64 rf) {
+      ++state.Evaluations;
       Float64 r = reserve(rf);
       if (!std::isfinite(r)) throw std::runtime_error("Non-finite load-rating residual");
       return r;
    };
-   if (evaluate(0.0) < 0.0) return 0.0;
+   if (evaluate(0.0) < 0.0) return finish(0.0, Termination::PermanentLoadFailure);
    std::vector<Float64> samples;
    for (Float64 rf = 0.125; rf < 1e6; rf = rf < 1.0 ? rf + 0.125 : rf * 1.25)
       samples.push_back(rf);
@@ -71,13 +91,21 @@ Float64 RatingSolver::Solve(const std::function<Float64(Float64)>& reserve,
       {
          for (int i = 0; i < 80 && hi - lo > 1e-7 * (1.0 + lo); ++i)
          {
+            ++state.Iterations;
             Float64 mid = lo + (hi - lo) / 2.0;
             if (evaluate(mid) < 0.0) hi = mid; else lo = mid;
          }
-         return (std::min)(lo, governingRF); // retain the passing side of the bracket
+         state.HasBracket = true;
+         state.Lower = lo;
+         state.Upper = hi;
+         state.Tolerance = 1e-7 * (1.0 + lo);
+         if (governingRF < lo) return finish(governingRF, Termination::GoverningBound);
+         return finish(lo, hi - lo <= state.Tolerance ? Termination::Converged : Termination::IterationLimit);
       }
-      if (governingRF <= hi) return governingRF;
+      if (governingRF <= hi) return finish(governingRF, Termination::GoverningBound);
       lo = hi;
    }
-   return governingRF;
+   state.Lower = lo;
+   return finish(governingRF, Termination::SearchLimit);
 }
+
