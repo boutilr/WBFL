@@ -1,6 +1,6 @@
 ///////////////////////////////////////////////////////////////////////
 // LBAM - Longitindal Bridge Analysis Model
-// Copyright © 1999-2026  Washington State Department of Transportation
+// Copyright Â© 1999-2026  Washington State Department of Transportation
 //                        Bridge and Structures Office
 //
 // This library is a part of the Washington Bridge Foundation Libraries
@@ -219,7 +219,8 @@ library WBFLLBAM
 		llaEntireStructure = 1,
 		llaContraflexure   = 2,
       llaNegMomentAndInteriorPierReaction = 3, // not limited to between points of contraflexure
-      llaMBE4PermitLane = 4 // truck everywhere; accompanying lane by MBE 4 6A.4.5.4.1
+      llaMBE4PermitLane = 4, // truck everywhere; accompanying lane by MBE 4 6A.4.5.4.1
+      llaContraflexureMomentShearAndInteriorPierReaction = 5 // negative moments and both shear extrema in contraflexure zones; interior reactions
    } LiveLoadApplicabilityType;
 
    typedef

@@ -1,6 +1,6 @@
 ///////////////////////////////////////////////////////////////////////
 // LBAM Live Loader - Longitindal Bridge Analysis Model
-// Copyright © 1999-2026  Washington State Department of Transportation
+// Copyright Â© 1999-2026  Washington State Department of Transportation
 //                        Bridge and Structures Office
 //
 // This library is a part of the Washington Bridge Foundation Libraries
@@ -22,6 +22,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #pragma once
+#include <stdexcept>
 
 
 // class for determining applicable locations for live load response
@@ -66,13 +67,24 @@ public:
          if (optimizedEffect==fetMz && optimization==optMinimize)
             return appBoth;
       }
-      else if (llapplicability==llaContraflexure)
+      else if (llapplicability==llaContraflexure || llapplicability==llaContraflexureMomentShearAndInteriorPierReaction)
       {
-         // only applicable for negative moment in contraflexure zone
-         if (optimizedEffect==fetMz && optimization==optMinimize)
+         const bool momentAndShear = llapplicability == llaContraflexureMomentShearAndInteriorPierReaction;
+         if ((optimizedEffect==fetMz && optimization==optMinimize) ||
+             (momentAndShear && optimizedEffect==fetFy))
          {
             InZoneType is_in_zone;
-            HRESULT hr = m_LiveLoadNegativeMomentRegion->get_IsPOIInNegativeLiveLoadMomentZone(poiId, stage, &is_in_zone);
+            HRESULT hr;
+            if (momentAndShear)
+            {
+               // Use the same uniform-load contraflexure response as the
+               // model's design distribution-factor boundaries.
+               CComQIPtr<IContraflexureResponse> contraflexure(m_LiveLoadNegativeMomentRegion);
+               if (!contraflexure) throw std::runtime_error("Moment/shear applicability requires contraflexure response");
+               hr = contraflexure->get_IsPOIInContraflexureZone(poiId, stage, &is_in_zone);
+            }
+            else
+               hr = m_LiveLoadNegativeMomentRegion->get_IsPOIInNegativeLiveLoadMomentZone(poiId, stage, &is_in_zone);
             PROCESS_HR(hr);
 
             if (is_in_zone==izInside)
@@ -145,7 +157,8 @@ public:
       {
          return appBoth;
       }
-      else if ( llapplicability == llaNegMomentAndInteriorPierReaction || llapplicability==llaContraflexure)
+      else if ( llapplicability == llaNegMomentAndInteriorPierReaction || llapplicability==llaContraflexure ||
+                llapplicability==llaContraflexureMomentShearAndInteriorPierReaction)
       {
          // only applicable for interior supports
          HRESULT hr;

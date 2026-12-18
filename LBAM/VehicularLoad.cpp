@@ -1,6 +1,6 @@
 ///////////////////////////////////////////////////////////////////////
 // LBAM - Longitindal Bridge Analysis Model
-// Copyright © 1999-2026  Washington State Department of Transportation
+// Copyright Â© 1999-2026  Washington State Department of Transportation
 //                        Bridge and Structures Office
 //
 // This library is a part of the Washington Bridge Foundation Libraries
@@ -149,7 +149,7 @@ STDMETHODIMP CVehicularLoad::get_Applicability(LiveLoadApplicabilityType *pVal)
 
 STDMETHODIMP CVehicularLoad::put_Applicability(LiveLoadApplicabilityType newVal)
 {
-   if ( (int)newVal<llaEntireStructure || (int)newVal>llaMBE4PermitLane )
+   if ( (int)newVal<llaEntireStructure || (int)newVal>llaContraflexureMomentShearAndInteriorPierReaction )
       return E_INVALIDARG;
 
 	if (newVal != m_LiveLoadApplicability)
@@ -427,6 +427,8 @@ STDMETHODIMP CVehicularLoad::Load(IStructuredLoad2 * pload)
          m_LiveLoadApplicability = llaNegMomentAndInteriorPierReaction;
       else if (lc == llaMBE4PermitLane)
          m_LiveLoadApplicability = llaMBE4PermitLane;
+      else if (lc == llaContraflexureMomentShearAndInteriorPierReaction)
+         m_LiveLoadApplicability = llaContraflexureMomentShearAndInteriorPierReaction;
       else
       {
          ATLASSERT(false);
